@@ -9,10 +9,11 @@ import (
 )
 
 type config struct {
-	ASN       uint32     `env:"ASN,required"`
-	RouterID  netip.Addr `env:"ROUTER_ID,required"`
-	BGPPort   int32      `env:"BGP_PORT" envDefault:"179"`
-	Neighbors []neighbor `env:"NEIGHBORS,required" envSeparator:","`
+	ASN                 uint32        `env:"ASN,required"`
+	RouterID            netip.Addr    `env:"ROUTER_ID,required"`
+	BGPPort             int32         `env:"BGP_PORT" envDefault:"179"`
+	Neighbors           []neighbor    `env:"NEIGHBORS,required" envSeparator:","`
+	GracefulRestartTime time.Duration `env:"GRACEFUL_RESTART_TIME" envDefault:"2m"`
 
 	RoutesURL      string        `env:"ROUTES_URL,required"`
 	RoutesToken    string        `env:"ROUTES_TOKEN,required,unset"`

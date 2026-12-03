@@ -41,17 +41,32 @@ func newRouteSyncer(s *server.BgpServer, log *slog.Logger, url, token string) *r
 	}
 }
 
+func (r *routeSyncer) initialSync(ctx context.Context) {
+	for {
+		err := r.sync(ctx)
+		if err == nil {
+			return
+		}
+		r.log.Error("initial route sync failed", slog.String("Error", err.Error()))
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
 func (r *routeSyncer) run(ctx context.Context, interval time.Duration) {
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
-		if err := r.sync(ctx); err != nil {
-			r.log.Error("route sync failed", slog.String("Error", err.Error()))
-		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		}
+		if err := r.sync(ctx); err != nil {
+			r.log.Error("route sync failed", slog.String("Error", err.Error()))
 		}
 	}
 }

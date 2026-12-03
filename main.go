@@ -39,7 +39,11 @@ func run() error {
 
 	s := server.NewBgpServer(server.LoggerOption(log, lvl))
 	go s.Serve()
-	defer s.Stop()
+	defer func() {
+		if err := s.StopBgp(context.Background(), &api.StopBgpRequest{AllowGracefulRestart: true}); err != nil {
+			log.Error("failed to stop BGP", slog.String("Error", err.Error()))
+		}
+	}()
 
 	if err := s.StartBgp(ctx, &api.StartBgpRequest{
 		Global: &api.Global{
@@ -60,6 +64,12 @@ func run() error {
 		return fmt.Errorf("watch events: %w", err)
 	}
 
+	syncer := newRouteSyncer(s, log, cfg.RoutesURL, cfg.RoutesToken)
+	syncer.initialSync(ctx)
+	if ctx.Err() != nil {
+		return nil
+	}
+
 	for _, n := range cfg.Neighbors {
 		if err := s.AddPeer(ctx, &api.AddPeerRequest{
 			Peer: &api.Peer{
@@ -67,10 +77,18 @@ func run() error {
 					NeighborAddress: n.Address.String(),
 					PeerAsn:         n.ASN,
 				},
+				GracefulRestart: &api.GracefulRestart{
+					Enabled:         true,
+					RestartTime:     uint32(cfg.GracefulRestartTime.Seconds()),
+					LocalRestarting: true,
+				},
 				AfiSafis: []*api.AfiSafi{{
 					Config: &api.AfiSafiConfig{
 						Family:  &api.Family{Afi: api.Family_AFI_IP6, Safi: api.Family_SAFI_UNICAST},
 						Enabled: true,
+					},
+					MpGracefulRestart: &api.MpGracefulRestart{
+						Config: &api.MpGracefulRestartConfig{Enabled: true},
 					},
 				}},
 			},
@@ -82,6 +100,6 @@ func run() error {
 			slog.Uint64("asn", uint64(n.ASN)))
 	}
 
-	newRouteSyncer(s, log, cfg.RoutesURL, cfg.RoutesToken).run(ctx, cfg.RoutesInterval)
+	syncer.run(ctx, cfg.RoutesInterval)
 	return nil
 }
