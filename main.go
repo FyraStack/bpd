@@ -77,6 +77,11 @@ func run() error {
 					NeighborAddress: n.Address.String(),
 					PeerAsn:         n.ASN,
 				},
+				ApplyPolicy: &api.ApplyPolicy{
+					ImportPolicy: &api.PolicyAssignment{
+						DefaultAction: api.RouteAction_ROUTE_ACTION_REJECT,
+					},
+				},
 				GracefulRestart: &api.GracefulRestart{
 					Enabled:         true,
 					RestartTime:     uint32(cfg.GracefulRestartTime.Seconds()),
