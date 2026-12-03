@@ -77,9 +77,15 @@ func run() error {
 		return nil
 	}
 
+	var transport *api.Transport
+	if cfg.LocalAddress.IsValid() {
+		transport = &api.Transport{LocalAddress: cfg.LocalAddress.String()}
+	}
+
 	for _, n := range cfg.Neighbors {
 		if err := s.AddPeer(ctx, &api.AddPeerRequest{
 			Peer: &api.Peer{
+				Transport: transport,
 				Conf: &api.PeerConf{
 					NeighborAddress: n.Address.String(),
 					PeerAsn:         n.ASN,
