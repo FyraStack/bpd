@@ -15,9 +15,10 @@ type config struct {
 	Neighbors           []neighbor    `env:"NEIGHBORS,required" envSeparator:","`
 	GracefulRestartTime time.Duration `env:"GRACEFUL_RESTART_TIME" envDefault:"2m"`
 
-	RoutesURL      string        `env:"ROUTES_URL,required"`
-	RoutesToken    string        `env:"ROUTES_TOKEN,required,unset"`
-	RoutesInterval time.Duration `env:"ROUTES_INTERVAL" envDefault:"1m"`
+	RoutesURL       string        `env:"ROUTES_URL,required"`
+	RoutesToken     string        `env:"ROUTES_TOKEN,unset"`
+	RoutesTokenFile string        `env:"ROUTES_TOKEN_FILE,file"`
+	RoutesInterval  time.Duration `env:"ROUTES_INTERVAL" envDefault:"1m"`
 }
 
 // neighbor is a BGP peer, written as "address@asn",

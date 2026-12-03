@@ -1,11 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -32,6 +35,10 @@ func run() error {
 	cfg, err := env.ParseAsWithOptions[config](env.Options{Prefix: "BPD_"})
 	if err != nil {
 		return fmt.Errorf("invalid configuration: %w", err)
+	}
+	token := cmp.Or(cfg.RoutesToken, strings.TrimSpace(cfg.RoutesTokenFile))
+	if token == "" {
+		return errors.New("BPD_ROUTES_TOKEN or BPD_ROUTES_TOKEN_FILE must be set")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -64,7 +71,7 @@ func run() error {
 		return fmt.Errorf("watch events: %w", err)
 	}
 
-	syncer := newRouteSyncer(s, log, cfg.RoutesURL, cfg.RoutesToken)
+	syncer := newRouteSyncer(s, log, cfg.RoutesURL, token)
 	syncer.initialSync(ctx)
 	if ctx.Err() != nil {
 		return nil
